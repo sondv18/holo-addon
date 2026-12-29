@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Holo Addon",
+  "short_name": "Holo",
+  "version": "1.0.0",
+  "description": "Lưu link vào thư mục và tìm lại trong vài giây, gõ không dấu cũng ra. Dùng chung bookmark có sẵn của Chrome.",
+  "minimum_chrome_version": "123",
+  "permissions": ["bookmarks", "storage", "activeTab", "favicon"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "Mở Holo",
+    "default_popup": "app.html?popup",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+H" } }
+  }
+}

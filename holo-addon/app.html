@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Holo Addon</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<nav aria-label="Thư viện">
+  <div class="brand"><img src="icons/128.png" alt="" width="28" height="28">Holo Addon</div>
+  <div id="views"></div>
+  <div class="navhead"><h3>Thư mục</h3><button id="newFolder" class="icon" aria-label="Tạo thư mục" title="Tạo thư mục"></button></div>
+  <div id="tree"></div>
+  <div class="navfoot"><button id="settings" class="view">Cài đặt</button></div>
+</nav>
+<main>
+  <header>
+    <div class="search">
+      <span id="glass"></span>
+      <input id="q" type="text" autofocus autocomplete="off" spellcheck="false"
+        aria-label="Tìm liên kết" placeholder="Tìm liên kết, thư mục, thẻ…">
+      <kbd id="kbd"></kbd>
+      <button id="clear" class="icon" aria-label="Xóa từ khóa" hidden></button>
+    </div>
+    <div class="split">
+      <button id="save" class="primary"></button>
+      <button id="saveMenu" class="primary" aria-label="Chọn thư mục để lưu" title="Chọn thư mục để lưu" aria-haspopup="menu" aria-expanded="false" hidden></button>
+    </div>
+    <div id="menu" popover role="menu" aria-label="Lưu tab vào thư mục"></div>
+  </header>
+  <div id="scroll">
+    <section id="quick" hidden><h2>Truy cập nhanh</h2><div id="tiles"></div></section>
+    <div class="bar">
+      <h2 id="heading"></h2>
+      <span id="folderActions"></span>
+      <select id="sort" aria-label="Sắp xếp">
+        <option value="new">Mới nhất</option><option value="opens">Hay mở nhất</option><option value="name">Tên A–Z</option>
+      </select>
+      <span id="layout" role="group" aria-label="Kiểu hiển thị"></span>
+    </div>
+    <div id="folderHits"></div>
+    <div id="list"></div><div id="more"></div>
+  </div>
+  <footer><span id="count" aria-live="polite"></span><button id="expand">Mở rộng</button></footer>
+</main>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
