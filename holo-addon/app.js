@@ -9,7 +9,7 @@ const PAGE = 60;
 const ORIGINS = { origins: ['https://*/*', 'http://*/*'] };
 const $ = (id) => document.getElementById(id);
 const ui = { q: $('q'), list: $('list'), dialog: $('dialog'), toast: $('toast') };
-const state = { view: 'all', active: -1, shown: PAGE, results: [], index: [], lib: null, settings: null, tab: null };
+const state = { view: 'all', sub: null, active: -1, shown: PAGE, results: [], index: [], lib: null, settings: null, tab: null };
 
 const VIEWS = {
   all: { label: 'Tất cả', heading: 'Tất cả liên kết', icon: 'layers' },
@@ -56,7 +56,15 @@ function folderIcon(color, className) {
   if (color) svg.style.setProperty('--c', color);
   return svg;
 }
+const ALT = navigator.platform.startsWith('Mac') ? '⌥' : 'Alt';
+const topFolders = () => state.lib.roots.flatMap((r) => r.children);
 const folderNow = () => state.lib.folderById.get(state.view);
+/** Thư mục con đang lọc. Trả về chính thư mục đang xem nghĩa là chỉ lấy link nằm trực tiếp trong đó. */
+function subNow() {
+  const folder = folderNow();
+  return folder && [folder, ...folder.children].find((f) => f.id === state.sub);
+}
+const directCount = (f) => f.count - f.children.reduce((n, c) => n + c.count, 0);
 function applyTheme() {
   document.documentElement.style.colorScheme = { light: 'light', dark: 'dark' }[state.settings.theme] ?? 'light dark';
 }
@@ -81,7 +89,9 @@ function compute() {
   else if (view === 'unfiled') links = links.filter((l) => l.unfiled);
   else if (view !== 'all') {
     const inside = new Set();
-    (function add(f) { inside.add(f.id); f.children.forEach(add); })(folderNow());
+    const only = subNow();
+    if (only === folderNow()) inside.add(only.id);
+    else (function add(f) { inside.add(f.id); f.children.forEach(add); })(only ?? folderNow());
     links = links.filter((l) => inside.has(l.parentId));
   }
   return [...links].sort(SORTS[settings.sort] ?? SORTS.new);
@@ -107,6 +117,8 @@ function refresh() {
 
 function select(view) {
   state.view = view;
+  state.sub = null;
+  $('subs').scrollTop = 0;
   ui.q.value = '';
   refresh();
   ui.q.focus();
@@ -134,13 +146,21 @@ function renderNav() {
         renderNav();
       } }, icon('chevron')) : null;
     return el('li', {},
-      el('div', { className: `row${isOn(f.id) ? ' on' : ''}` }, twist,
-        el('button', { type: 'button', className: 'go', title: `${f.path}: ${f.count} liên kết`, 'aria-current': isOn(f.id), onclick: () => select(f.id) },
+      el('div', { className: `row${isOn(f.id) ? ' on' : ''}`, 'data-id': f.id, draggable: !f.locked }, twist,
+        el('button', { type: 'button', className: 'go', title: `${f.path}: ${f.count} liên kết${f.locked ? '' : `\nKéo để sắp xếp, hoặc ${ALT}+↑ ↓`}`,
+          'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown', 'aria-current': isOn(f.id), onclick: () => select(f.id) },
           folderIcon(f.color, 'solid'), el('span', { className: 'cut' }, f.title))),
       open && f.children.length ? branch(f.children) : null);
   }));
-  const top = lib.roots.flatMap((r) => r.children);
+  const top = topFolders();
+  // Vẽ lại cây làm mất focus, nên nhớ nút đang chọn để trả lại.
+  const focused = $('tree').contains(document.activeElement) ? document.activeElement : null;
+  const focusId = focused?.closest('.row')?.dataset.id;
   $('tree').replaceChildren(top.length ? branch(top) : el('p', { className: 'hint' }, 'Bấm dấu + để tạo thư mục đầu tiên.'));
+  if (focusId) {
+    const row = $('tree').querySelector(`[data-id="${CSS.escape(focusId)}"]`);
+    (row?.querySelector(focused.classList.contains('twist') ? '.twist' : '.go') ?? row?.querySelector('.go'))?.focus();
+  }
 }
 
 function renderQuick(show) {
@@ -157,6 +177,25 @@ function renderQuick(show) {
   }));
 }
 
+function renderSubs(folder) {
+  const focused = $('subs').contains(document.activeElement) ? document.activeElement.dataset.sub : null;
+  const current = folder && subNow();
+  const { scrollTop } = $('subs');
+  const chip = (id, label, count, glyph) => el('button', {
+    type: 'button', className: 'chip', 'data-sub': id ?? '', 'aria-pressed': String((current?.id ?? null) === id),
+    onclick: () => { state.sub = current?.id === id ? null : id; refresh(); },
+  }, glyph, el('span', { className: 'cut' }, label), el('span', { className: 'num' }, count.toLocaleString('vi')));
+  const direct = folder ? directCount(folder) : 0;
+  $('subs').hidden = !folder?.children.length;
+  $('subs').replaceChildren(...($('subs').hidden ? [] : [
+    chip(null, 'Tất cả', folder.count),
+    ...folder.children.map((f) => chip(f.id, f.title, f.count, folderIcon(f.color, 'solid'))),
+    direct || current === folder ? chip(folder.id, 'Không thuộc thư mục con', direct) : null,
+  ].filter(Boolean)));
+  $('subs').scrollTop = scrollTop;
+  if (focused != null) $('subs').querySelector(`[data-sub="${CSS.escape(focused)}"]`)?.focus();
+}
+
 function renderMain() {
   const query = ui.q.value.trim();
   const folder = query ? null : folderNow();
@@ -171,6 +210,7 @@ function renderMain() {
     iconButton('edit', 'Sửa thư mục', () => folderDialog(folder)),
     iconButton('trash', 'Xóa thư mục', () => deleteFolderDialog(folder)),
   ] : []));
+  renderSubs(folder);
   const wanted = [...folders, terms.join(' ')].filter((t) => t.length > 1);
   $('folderHits').replaceChildren(...(wanted.length ? state.lib.folders.filter((f) => !f.system && wanted.some((t) => fold(f.title).includes(t))).slice(0, 6) : [])
     .map((f) => el('button', { type: 'button', className: 'chip', title: f.path, onclick: () => select(f.id) }, folderIcon(f.color, 'solid'), f.title)));
@@ -290,6 +330,106 @@ async function removeLink(link) {
   } catch { toast('Không xóa được link này'); }
 }
 
+/* ---------- Sắp xếp thư mục ---------- */
+
+const contains = (folder, id) => folder.id === id || folder.children.some((f) => contains(f, id));
+
+/** where: 'before' | 'after' | 'into' so với thư mục đích. */
+async function moveFolder(folder, target, where) {
+  if (folder.locked || target.locked || contains(folder, target.id)) return;
+  // Chrome tính index theo danh sách trước khi gỡ thư mục ra khỏi chỗ cũ.
+  const to = where === 'into' ? { parentId: target.id }
+    : { parentId: target.parentId, index: target.index + (where === 'after' ? 1 : 0) };
+  const { id, title, parentId, index } = folder;
+  if (to.parentId === parentId && (where === 'into' || to.index === index || to.index === index + 1)) return;
+  try {
+    await chrome.bookmarks.move(id, to);
+    if (where === 'into' && state.settings.collapsed.includes(target.id)) {
+      state.settings.collapsed = state.settings.collapsed.filter((x) => x !== target.id);
+      saveSettings({ collapsed: state.settings.collapsed });
+    }
+    await reload();
+    toast(where === 'into' ? `Đã chuyển “${title}” vào “${target.title}”` : `Đã đổi vị trí “${title}”`, { label: 'Hoàn tác', run: async () => {
+      try {
+        const now = state.lib.folderById.get(id);
+        await chrome.bookmarks.move(id, { parentId, index: now.parentId === parentId && now.index < index ? index + 1 : index });
+        await reload();
+      } catch { toast('Không hoàn tác được, thư mục đã thay đổi'); }
+    } });
+  } catch { toast('Chrome không cho chuyển thư mục này'); }
+}
+
+let dragId = null;
+let drop = null;
+function clearDrop() {
+  drop = null;
+  $('tree').querySelectorAll('.before, .after, .into').forEach((n) => n.classList.remove('before', 'after', 'into'));
+}
+
+/** Tìm chỗ thả ứng với vị trí chuột; null nếu không thả được. */
+function dropAt(e) {
+  const dragged = state.lib.folderById.get(dragId);
+  if (!dragged) return null;
+  const row = e.target.closest('.row');
+  let target, where;
+  if (row) {
+    target = state.lib.folderById.get(row.dataset.id);
+    const { top, height } = row.getBoundingClientRect();
+    const y = (e.clientY - top) / height;
+    where = y < 0.3 ? 'before' : y > 0.7 ? 'after' : 'into';
+    // Mép dưới của thư mục đang mở chính là chỗ trước thư mục con đầu tiên.
+    if (where === 'after' && target?.children.length && !state.settings.collapsed.includes(target.id)) [target, where] = [target.children[0], 'before'];
+  } else {
+    const last = topFolders().filter((f) => !f.locked).at(-1);
+    const node = last && $('tree').querySelector(`[data-id="${CSS.escape(last.id)}"]`)?.closest('li');
+    if (!node || e.clientY < node.getBoundingClientRect().bottom) return null;
+    [target, where] = [last, 'after'];
+  }
+  return target && !target.locked && !contains(dragged, target.id) ? { target, where } : null;
+}
+
+$('tree').addEventListener('dragstart', (e) => {
+  const row = e.target.closest?.('.row');
+  if (!row) return;
+  dragId = row.dataset.id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', state.lib.folderById.get(dragId).title);
+  row.classList.add('dragging');
+});
+$('tree').addEventListener('dragover', (e) => {
+  if (!dragId) return;
+  clearDrop();
+  drop = dropAt(e);
+  if (!drop) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  $('tree').querySelector(`[data-id="${CSS.escape(drop.target.id)}"]`)?.classList.add(drop.where);
+});
+$('tree').addEventListener('dragleave', (e) => { if (!$('tree').contains(e.relatedTarget)) clearDrop(); });
+$('tree').addEventListener('drop', (e) => {
+  if (!dragId) return;
+  e.preventDefault();
+  const dragged = state.lib.folderById.get(dragId), at = dropAt(e);
+  clearDrop();
+  if (at) moveFolder(dragged, at.target, at.where);
+});
+// Nghe ở document vì cây có thể được vẽ lại trong lúc kéo.
+document.addEventListener('dragend', () => {
+  dragId = null;
+  clearDrop();
+  $('tree').querySelector('.dragging')?.classList.remove('dragging');
+});
+$('tree').addEventListener('keydown', (e) => {
+  const step = e.altKey && { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const folder = step && state.lib.folderById.get(e.target.closest('.row')?.dataset.id);
+  if (!folder) return;
+  e.preventDefault();
+  const parent = state.lib.folderById.get(folder.parentId);
+  const siblings = parent.system ? topFolders() : parent.children;
+  const next = siblings[siblings.indexOf(folder) + step];
+  if (next) moveFolder(folder, next, step > 0 ? 'after' : 'before');
+});
+
 /* ---------- Hộp thoại ---------- */
 
 function openDialog({ title, body, submit, danger, onsubmit }) {
@@ -319,7 +459,7 @@ function folderSelect(selected, exclude) {
 function defaultFolder() {
   const { lib, settings } = state;
   const usable = (f) => f && !f.locked;
-  return [folderNow(), lib.folderById.get(settings.lastFolder), lib.roots.find((f) => f.folderType === 'bookmarks-bar'), ...lib.roots].find(usable)?.id;
+  return [subNow(), folderNow(), lib.folderById.get(settings.lastFolder), lib.roots.find((f) => f.folderType === 'bookmarks-bar'), ...lib.roots].find(usable)?.id;
 }
 
 function parseUrl(text) {
@@ -522,7 +662,11 @@ document.addEventListener('keydown', (e) => {
 /* ---------- Khởi động ---------- */
 
 async function reload() {
-  state.lib = await loadLibrary();
+  state.lib = await loadLibrary(state.settings.colors);
+  if (Object.keys(state.lib.colors).length > Object.keys(state.settings.colors).length) {
+    state.settings.colors = state.lib.colors;
+    saveSettings({ colors: state.lib.colors });
+  }
   for (const link of state.lib.links) {
     const key = urlKey(link.url);
     link.starred = Boolean(state.settings.stars[key]);

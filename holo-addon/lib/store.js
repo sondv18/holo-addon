@@ -3,16 +3,19 @@
 const COLORS = ['#3b98fb', '#6c3be4', '#ff9d3c', '#34c988', '#ff4d9b', '#13b5c7', '#ef5b4c', '#8a8f2a'];
 export const UNFILED = 'Chưa phân loại';
 
-export async function loadLibrary() {
+/** colors: thứ tự màu đã gán cho từng thư mục, để đổi vị trí không làm đổi màu. */
+export async function loadLibrary(colors = {}) {
   const [root] = await chrome.bookmarks.getTree();
   const folders = [], links = [];
-  let topLevel = 0;
+  const used = { ...colors };
+  const colorOf = (id) => COLORS[(used[id] ??= Math.max(-1, ...Object.values(used)) + 1) % COLORS.length];
 
   function walk(node, parent) {
     const folder = {
       id: node.id,
       title: node.title || 'Không tên',
       parentId: parent?.id ?? null,
+      index: node.index ?? 0,
       depth: parent ? parent.depth + 1 : 0,
       system: !parent,
       locked: Boolean(node.unmodifiable),
@@ -22,7 +25,7 @@ export async function loadLibrary() {
     };
     // Thư mục gốc của Chrome không tính vào đường dẫn: link nằm thẳng ở đó là "Chưa phân loại".
     folder.path = !parent ? '' : parent.system ? folder.title : `${parent.path} / ${folder.title}`;
-    folder.color = !parent ? null : parent.system ? COLORS[topLevel++ % COLORS.length] : parent.color;
+    folder.color = !parent ? null : parent.system ? colorOf(node.id) : parent.color;
     folders.push(folder);
     for (const child of node.children ?? []) {
       if (child.url) {
@@ -43,12 +46,12 @@ export async function loadLibrary() {
   }
 
   const roots = (root.children ?? []).map((n) => walk(n, null));
-  return { roots, folders, links, folderById: new Map(folders.map((f) => [f.id, f])) };
+  return { roots, folders, links, colors: used, folderById: new Map(folders.map((f) => [f.id, f])) };
 }
 
 // stars và tags dùng urlKey làm khóa nên vẫn đúng khi link bị chuyển thư mục hay khôi phục.
 const DEFAULTS = {
-  layout: 'grid', sort: 'new', theme: 'system', lastFolder: null, collapsed: [],
+  layout: 'grid', sort: 'new', theme: 'system', lastFolder: null, collapsed: [], colors: {},
   opens: {}, openedAt: {}, stars: {}, tags: {}, previews: false, covers: {},
 };
 export const loadSettings = () => chrome.storage.local.get(DEFAULTS);

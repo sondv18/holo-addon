@@ -40,10 +40,15 @@ nav { display: flex; flex-direction: column; min-height: 0; padding: 0 6px; back
 .on .num { background: light-dark(#ebe5ff, #1f1a45); }
 .navhead { display: flex; align-items: center; justify-content: space-between; margin: 9px 4px 2px; padding: 8px 0 0 4px; border-top: 1px solid var(--line); }
 h3 { font-size: 12px; font-weight: 600; color: var(--soft); text-transform: uppercase; }
-#tree { flex: 1; overflow-y: auto; scrollbar-width: thin; padding-bottom: 8px; }
+#tree { flex: 1; overflow-y: auto; scrollbar-width: thin; padding-bottom: 28px; }
 #tree ul { list-style: none; }
 #tree li { position: relative; }
 .row { position: relative; display: flex; border-radius: 6px; }
+.row.dragging { opacity: .45; }
+.row.into { background: var(--tint); outline: 2px solid var(--accent); outline-offset: -2px; }
+.row.before::after, .row.after::after { content: ''; position: absolute; left: 10px; right: 2px; height: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; z-index: 2; }
+.row.before::after { top: -1px; }
+.row.after::after { bottom: -1px; }
 .go { flex: 1; min-width: 0; height: 31px; display: flex; align-items: center; gap: 9px; padding: 0 6px 0 13px; text-align: left; font-weight: 500; }
 .go svg { width: 19px; height: 19px; }
 .twist { position: absolute; left: -4px; top: 6px; width: 18px; height: 19px; display: grid; place-items: center; color: var(--soft); z-index: 1; }
@@ -100,6 +105,10 @@ html:not(.popup) #tiles { grid-template-columns: repeat(auto-fill, minmax(104px,
 #layout { display: flex; border: 1px solid var(--line); border-radius: 7px; height: 28px; }
 #layout .icon { width: 37px; height: 28px; margin: -1px; border: 1px solid transparent; border-radius: 7px; }
 #layout .icon[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
+#subs { display: flex; flex-wrap: wrap; gap: 6px; max-height: 102px; margin-bottom: 10px; padding: 2px; overflow-y: auto; scrollbar-width: thin; }
+#subs[hidden] { display: none; }
+#subs .chip { max-width: 220px; flex: none; }
+#subs .chip[aria-pressed=true] { background: var(--tint); color: var(--accent); border-color: var(--accent); }
 #folderHits { display: flex; flex-wrap: wrap; gap: 6px; }
 #folderHits:not(:empty) { margin-bottom: 10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); font-weight: 500; }

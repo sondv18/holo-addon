@@ -16,6 +16,8 @@ Cần Chrome 123 trở lên. Phím tắt mặc định: `Alt+Shift+H`.
 - Tìm theo tên, địa chỉ, thư mục và thẻ. Gõ không dấu hoặc sai một ký tự vẫn ra.
 - `@thư-mục` để lọc theo thư mục, `#thẻ` để lọc theo thẻ.
 - Dùng phím mũi tên và Enter để mở link, `⌘/Ctrl+Enter` để mở ở tab nền.
+- Khi xem thư mục có thư mục con, bấm các nút phía trên danh sách để lọc theo từng thư mục con.
+- Kéo thả để sắp xếp thư mục hoặc đưa vào thư mục khác, hoặc chọn thư mục rồi bấm `⌥/Alt+↑ ↓`. Thứ tự này cũng đổi trong bookmark của Chrome.
 - Truy cập nhanh, Yêu thích, Gần đây, thư mục nhiều cấp, dạng thẻ và danh sách, giao diện sáng và tối.
 
 ## Dữ liệu và quyền riêng tư

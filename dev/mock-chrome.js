@@ -23,6 +23,13 @@ window.chrome = {
   bookmarks: { getTree: async () => { const c = structuredClone(root); (function ix(n) { n.children?.forEach((x, i) => { x.index = i; ix(x); }); })(c); return [c]; },
     create: async ({ parentId, index, title, url }) => { const n = { id: `${seq++}`, title, ...(url ? { url, dateAdded: Date.now() } : { children: [] }) }; const k = find(parentId)[0].children; k.splice(index ?? k.length, 0, n); return n; },
     remove: async (id) => { detach(id); }, removeTree: async (id) => { detach(id); }, update: async (id, d) => Object.assign(find(id)[0], d),
-    move: async (id, { parentId }) => { find(parentId)[0].children.push(detach(id)); },
+    // Như Chrome: index tính theo danh sách trước khi gỡ node ra.
+    move: async (id, { parentId, index }) => {
+      const [n, p] = find(id), to = find(parentId)[0], old = p.children.indexOf(n);
+      let k = index ?? to.children.length;
+      if (k > to.children.length) throw new Error('Index out of bounds.');
+      if (to === p && k > old) k--;
+      detach(id); to.children.splice(k, 0, n);
+    },
     onCreated: ev, onRemoved: ev, onChanged: ev, onMoved: ev, onChildrenReordered: ev, onImportEnded: ev },
 };
